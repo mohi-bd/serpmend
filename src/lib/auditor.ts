@@ -2,7 +2,9 @@ import * as cheerio from "cheerio";
 import { nanoid } from "nanoid";
 import { randomUUID } from "crypto";
 import { assertSafePublicHost, normalizeTargetUrl } from "./ssrf";
+import { ISSUE_TO_GUIDE } from "./guides";
 import type {
+  AiBotRule,
   AuditIssue,
   AuditRecord,
   CategoryScores,
@@ -143,15 +145,17 @@ export async function runLiveAudit(rawUrl: string): Promise<AuditRecord> {
   const isHttps = finalUrl.protocol === "https:";
   const domain = finalUrl.hostname.replace(/^www\./, "");
 
-  // Fetch robots.txt & sitemap.xml in parallel
+  // Fetch robots.txt, sitemap.xml & llms.txt in parallel
   let robotsTxtFound = false;
   let robotsText = "";
   let sitemapFound = false;
   let sitemapUrl = `${origin}/sitemap.xml`;
+  let llmsTxtFound = false;
 
-  const [robotsRes, defaultSitemapRes] = await Promise.allSettled([
+  const [robotsRes, defaultSitemapRes, llmsRes] = await Promise.allSettled([
     fetchWithTimeout(`${origin}/robots.txt`, { timeoutMs: 4500 }),
     fetchWithTimeout(`${origin}/sitemap.xml`, { method: "HEAD", timeoutMs: 4500 }),
+    fetchWithTimeout(`${origin}/llms.txt`, { method: "HEAD", timeoutMs: 4000 }),
   ]);
 
   if (robotsRes.status === "fulfilled" && robotsRes.value.ok) {
@@ -173,6 +177,42 @@ export async function runLiveAudit(rawUrl: string): Promise<AuditRecord> {
       sitemapFound = false;
     }
   }
+
+  if (llmsRes.status === "fulfilled" && llmsRes.value.ok) {
+    llmsTxtFound = true;
+  }
+
+  // Parse AI crawler access rules from robots.txt
+  const targetAiBots = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"];
+  const aiBots: AiBotRule[] = targetAiBots.map((bot) => {
+    if (!robotsText) return { bot, allowed: true };
+    const lines = robotsText.split(/\r?\n/).map((l) => l.split("#")[0].trim());
+    let inBotSection = false;
+    let inWildcardSection = false;
+    let botDisallowedAll = false;
+    let botAllowed = false;
+    let wildcardDisallowedAll = false;
+
+    for (const line of lines) {
+      if (!line) continue;
+      const uaMatch = line.match(/^user-agent:\s*(.+)$/i);
+      if (uaMatch) {
+        const ua = uaMatch[1].trim().toLowerCase();
+        inBotSection = ua === bot.toLowerCase();
+        inWildcardSection = ua === "*";
+        continue;
+      }
+      if (inBotSection) {
+        if (/^disallow:\s*\/\s*$/i.test(line)) botDisallowedAll = true;
+        if (/^allow:\s*\/\s*$/i.test(line)) botAllowed = true;
+      } else if (inWildcardSection) {
+        if (/^disallow:\s*\/\s*$/i.test(line)) wildcardDisallowedAll = true;
+      }
+    }
+
+    const allowed = botDisallowedAll ? botAllowed : !wildcardDisallowedAll;
+    return { bot, allowed };
+  });
 
   // Extract On-Page DOM data
   const title = $("title").first().text().trim();
@@ -241,8 +281,17 @@ export async function runLiveAudit(rawUrl: string): Promise<AuditRecord> {
     }
   });
 
-  // CSR SPA heuristic
-  const bodyTextLen = $("body").clone().find("script, style, noscript").remove().end().text().replace(/\s+/g, " ").trim().length;
+  // CSR SPA & AI readability word count heuristic
+  const bodyPlainText = $("body")
+    .clone()
+    .find("script, style, noscript")
+    .remove()
+    .end()
+    .text()
+    .replace(/\s+/g, " ")
+    .trim();
+  const bodyTextLen = bodyPlainText.length;
+  const wordCount = bodyPlainText ? bodyPlainText.split(" ").filter(Boolean).length : 0;
   const hasSpaRoot = $("#root, #app, #__next").length > 0;
   const isCsrSuspected = hasSpaRoot && bodyTextLen < 120 && headings.length === 0;
 
@@ -1077,13 +1126,140 @@ export async function runLiveAudit(rawUrl: string): Promise<AuditRecord> {
     });
   }
 
-  const healthScore = Math.max(0, Math.min(100, crawlPts + metaPts + contentPts + linksPts));
+  // --- AI SEARCH READINESS / AIO & GEO (20 pts) ---
+  let aiPts = 0;
+
+  // 19. /llms.txt Check (5 pts)
+  if (llmsTxtFound) {
+    aiPts += 5;
+    issues.push({
+      code: "LLMS_TXT_OK",
+      category: "AI",
+      severity: "pass",
+      title: "AI discovery file (/llms.txt) detected",
+      details: `Found accessible /llms.txt at ${origin}/llms.txt.`,
+      whyItMatters: "llms.txt gives AI assistants and coding agents a clean, structured map of your site's core pages.",
+      fixSteps: [],
+      codeSnippet: "",
+      references: [{ label: "llms.txt Specification", url: "https://llmstxt.org/" }],
+    });
+  } else {
+    issues.push({
+      code: "LLMS_TXT_MISSING",
+      category: "AI",
+      severity: "warning",
+      title: "No /llms.txt file found for AI crawlers",
+      details: `${origin}/llms.txt returned non-200.`,
+      whyItMatters: "Adding /llms.txt helps ChatGPT, Claude, and Perplexity understand your product and cite the right URLs.",
+      fixSteps: [
+        "Create a plain Markdown file at /public/llms.txt.",
+        "List your product summary and links to your main pages and docs.",
+      ],
+      codeSnippet: `# ${domain}\n> Short one-line description of your product.\n\n## Key Pages\n- [Home](${origin}/): Main overview and features.`,
+      references: [{ label: "llms.txt Specification", url: "https://llmstxt.org/" }],
+    });
+  }
+
+  // 20. AI Crawler Access in robots.txt (6 pts)
+  const blockedAiBots = aiBots.filter((b) => !b.allowed);
+  if (blockedAiBots.length === 0) {
+    aiPts += 6;
+    issues.push({
+      code: "AI_BOTS_OK",
+      category: "AI",
+      severity: "pass",
+      title: "AI search bots allowed (GPTBot, ClaudeBot, PerplexityBot)",
+      details: "No blocking Disallow rules found for major AI search crawlers in robots.txt.",
+      whyItMatters: "Allowing AI search crawlers lets your public pages appear and be cited in AI answers.",
+      fixSteps: [],
+      codeSnippet: "",
+      references: [
+        { label: "Google Search Central — AI features and your website", url: "https://developers.google.com/search/docs/appearance/ai-features" },
+      ],
+    });
+  } else {
+    aiPts += Math.max(0, 6 - blockedAiBots.length * 2);
+    issues.push({
+      code: "AI_BOTS_BLOCKED",
+      category: "AI",
+      severity: "warning",
+      title: `${blockedAiBots.length} AI search bot(s) blocked in robots.txt`,
+      details: `Blocked: ${blockedAiBots.map((b) => b.bot).join(", ")}`,
+      whyItMatters: "Blocking AI search bots prevents your content from being indexed or cited in AI answer engines.",
+      fixSteps: [
+        "Review your robots.txt Disallow rules for GPTBot, ClaudeBot, PerplexityBot, and Google-Extended.",
+        "Allow public marketing/guide paths while keeping /api and /admin disallowed.",
+      ],
+      codeSnippet: "User-agent: GPTBot\nAllow: /\nDisallow: /api/",
+      references: [
+        { label: "Google Search Central — AI features and your website", url: "https://developers.google.com/search/docs/appearance/ai-features" },
+      ],
+    });
+  }
+
+  // 21. AI Content Readability / Initial HTML Word Count (5 pts)
+  if (!isCsrSuspected && wordCount >= 120) {
+    aiPts += 5;
+    issues.push({
+      code: "AI_READABILITY_OK",
+      category: "AI",
+      severity: "pass",
+      title: `Server-rendered text ready for AI bots (${wordCount} words)`,
+      details: "Meaningful copy is present directly in initial HTML without requiring JS execution.",
+      whyItMatters: "Most LLM crawlers fetch raw HTML without running client-side JavaScript.",
+      fixSteps: [],
+      codeSnippet: "",
+      references: [
+        { label: "Google Search Central — JavaScript SEO basics", url: "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics" },
+      ],
+    });
+  } else {
+    aiPts += wordCount >= 40 ? 2 : 0;
+    issues.push({
+      code: "AI_READABILITY_LOW",
+      category: "AI",
+      severity: isCsrSuspected ? "critical" : "warning",
+      title: `Low server-rendered copy for AI crawlers (${wordCount} words)`,
+      details: isCsrSuspected
+        ? "Client-side SPA detected — initial HTML is almost empty."
+        : "Page has fewer than 120 visible words in initial HTML.",
+      whyItMatters: "AI answer engines need clear, factual server-rendered copy to summarize and cite your page.",
+      fixSteps: [
+        "Render key value propositions, headings, and FAQs on the server (SSR/SSG).",
+        "Keep at least 150–300 clear, factual words on core landing pages.",
+      ],
+      codeSnippet: "// Next.js App Router pages are Server Components by default (full SSR HTML)",
+      references: [
+        { label: "Google Search Central — AI features and your website", url: "https://developers.google.com/search/docs/appearance/ai-features" },
+      ],
+    });
+  }
+
+  // 22. Entity & Citation Schema Readiness (4 pts)
+  const richEntityTypes = jsonLdTypes.filter((t) =>
+    /organization|website|article|softwareapplication|person|faqpage|product|howto/i.test(t)
+  );
+  if (richEntityTypes.length > 0) {
+    aiPts += 4;
+  }
+
+  // Normalize 5-category score cleanly to 0..100 (raw max = 30+30+20+20+20 = 120)
+  const rawTotal = crawlPts + metaPts + contentPts + linksPts + aiPts;
+  const healthScore = Math.max(0, Math.min(100, Math.round((rawTotal / 120) * 100)));
   const categoryScores: CategoryScores = {
     crawl: Math.round((crawlPts / 30) * 100),
     meta: Math.round((metaPts / 30) * 100),
     content: Math.round((contentPts / 20) * 100),
     links: Math.round((linksPts / 20) * 100),
+    ai: Math.round((aiPts / 20) * 100),
   };
+
+  // Attach internal SerpMend guide slug to every matching issue
+  for (const issue of issues) {
+    if (ISSUE_TO_GUIDE[issue.code]) {
+      issue.guideSlug = ISSUE_TO_GUIDE[issue.code];
+    }
+  }
 
   const severityRank: Record<string, number> = { critical: 0, warning: 1, info: 2, pass: 3 };
   issues.sort((a, b) => (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9));
@@ -1106,6 +1282,9 @@ export async function runLiveAudit(rawUrl: string): Promise<AuditRecord> {
     robotsTxtFound,
     sitemapFound,
     sitemapUrl,
+    llmsTxtFound,
+    aiBots,
+    wordCount,
     jsonLdTypes: [...new Set(jsonLdTypes)],
     headings: headings.slice(0, 40),
     missingAltImages,

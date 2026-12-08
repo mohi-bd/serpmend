@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { ISSUE_TO_GUIDE } from "./guides";
 import type { AuditRecord, SiteSummary, UserSession } from "./types";
 
 declare global {
@@ -209,6 +210,26 @@ export async function saveAudit(record: AuditRecord, userId?: string | null): Pr
     }
 
     await client.query("COMMIT");
+
+    // Lightweight DB retention hygiene (non-blocking):
+    // 1. Delete anonymous guest audits older than 14 days
+    // 2. Keep at most the latest 20 audits per saved site
+    pool
+      .query(`DELETE FROM audits WHERE user_id IS NULL AND created_at < NOW() - INTERVAL '14 days'`)
+      .catch(() => {});
+    if (siteId) {
+      pool
+        .query(
+          `DELETE FROM audits
+           WHERE site_id = $1
+             AND id NOT IN (
+               SELECT id FROM audits WHERE site_id = $1 ORDER BY created_at DESC LIMIT 20
+             )`,
+          [siteId]
+        )
+        .catch(() => {});
+    }
+
     return {
       ...record,
       id: auditId,
@@ -253,6 +274,7 @@ export async function getAuditBySlug(slug: string): Promise<AuditRecord | null> 
       fixSteps: Array.isArray(i.fix_steps) ? i.fix_steps : [],
       codeSnippet: i.code_snippet ?? "",
       references: Array.isArray(i.references_json) ? i.references_json : [],
+      guideSlug: ISSUE_TO_GUIDE[i.code],
     }))
     .sort((a, b) => (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9));
 

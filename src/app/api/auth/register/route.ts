@@ -4,6 +4,7 @@ import { z } from "zod";
 import { randomUUID } from "crypto";
 import { ensureSchema, getMemoryStores } from "@/lib/db";
 import { setSessionCookie } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import type { UserSession } from "@/lib/types";
 
 const registerSchema = z.object({
@@ -14,6 +15,15 @@ const registerSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`register:${ip}`, 10, 10 * 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Too many signup attempts. Please try again in ${rl.retryAfterSec}s.` },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {

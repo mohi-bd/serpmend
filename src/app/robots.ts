@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/checklist"],
+        allow: ["/", "/guides", "/checklist", "/llms.txt"],
         disallow: ["/api/", "/dashboard", "/login", "/register"],
       },
     ],

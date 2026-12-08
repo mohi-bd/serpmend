@@ -3,6 +3,7 @@ import { z } from "zod";
 import { runLiveAudit } from "@/lib/auditor";
 import { saveAudit } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const maxDuration = 30;
 
@@ -12,6 +13,15 @@ const auditRequestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`audit:${ip}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Rate limit reached. Please wait ${rl.retryAfterSec}s before running another audit.` },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = await request.json();
     const parsed = auditRequestSchema.safeParse(body);
     if (!parsed.success) {

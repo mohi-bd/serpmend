@@ -2,14 +2,15 @@
 
 **SerpMend** is a full-stack technical SEO and web health inspection tool built with **Next.js (App Router), TypeScript, PostgreSQL (`pg`), Cheerio, Zod, and HttpOnly JWT Auth**.
 
-Paste any public URL to run **18 live technical checks** across Crawl & Server, Meta & Social, Content Structure, and Links & Security — with plain-English fix steps, copy-ready code snippets, and official **Google Search Central**, **web.dev**, and **MDN** documentation links.
+Paste any public URL to run **22 live technical checks** across Crawl & Server, Meta & Social, Content Structure, Links & Security, and **AI Search Readiness (AIO / GEO)** — with plain-English fix steps, copy-ready code snippets, internal `/guides` tutorials, and official **Google Search Central**, **web.dev**, and **MDN** documentation links.
 
 ---
 
 ## Core Features
 
-- **Real-Time 18-Point Technical Audit Engine:** Inspects live HTTP status, redirect chains, TTFB, HTTPS, `robots.txt`, `sitemap.xml`, `noindex`, title/meta length, canonical, viewport, Open Graph, `html lang`, H1 & heading hierarchy, image `alt` coverage, `JSON-LD` schema, top-10 live link health (`4xx/5xx`), and security headers.
-- **Honest Edge-Case & Security Handling:** Built-in SSRF protection (blocks `localhost` and private IP ranges), honest WAF `403` reporting, and Client-Side Rendered (CSR) SPA detection.
+- **Real-Time 22-Point SEO + AIO/GEO Audit Engine:** Inspects live HTTP status, redirect chains, TTFB, HTTPS, `robots.txt`, `sitemap.xml`, `noindex`, title/meta length, canonical, viewport, Open Graph, `html lang`, H1 & heading hierarchy, image `alt` coverage, `JSON-LD` schema, top-10 live link health (`4xx/5xx`), security headers, `/llms.txt`, AI bot rules (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`), and SSR AI content readability.
+- **Built-In `/guides` Tutorial Hub:** Every flagged issue links directly to a dedicated SerpMend fix guide (`/guides/[slug]`) with `Article` JSON-LD, copyable code, and official references — auto-indexed in `/sitemap.xml`.
+- **Security & PostgreSQL Retention Hygiene:** Built-in SSRF protection (blocks `localhost` & private IPs), IP rate limiting (`429 Retry-After`), honest WAF `403` & CSR SPA detection, 14-day TTL auto-cleanup for anonymous guest audits, and a 20-snapshot rolling history cap per saved site.
 - **Freemium Unlock & PostgreSQL History:** Guests run instant audits with zero friction (score, Google SERP preview, top 4 findings). Creating a free email account unlocks full fix guides, deep DOM inspector tabs, Markdown checklist export, and historical score tracking in PostgreSQL.
 - **Tokenized Editorial Design System:** Centralized CSS tokens (`design/tokens.css` & `design/components.css`) supporting Light and Dark themes from a single source of truth.
 - **Built-In SEO:** Server-rendered pages, `sitemap.ts`, `robots.ts`, `SoftwareApplication` JSON-LD, and Google Search Console meta verification support.

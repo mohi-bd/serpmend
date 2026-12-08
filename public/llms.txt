@@ -1,0 +1,14 @@
+# SerpMend
+> Free real-time technical SEO and AI search readiness (AIO / GEO) auditor for developers, founders, and site owners.
+
+## What SerpMend Checks
+- Crawl & Server: HTTPS, HTTP status, redirect chains, TTFB, robots.txt, XML sitemap, noindex directives.
+- Meta & Social: Title tags, meta descriptions, canonical URLs, mobile viewport, Open Graph tags, HTML lang.
+- Content & Structure: Single H1, heading hierarchy, image alt text, JSON-LD structured data.
+- Links & Security: Live broken link sampling, HSTS, X-Content-Type-Options, frame protection.
+- AI Search (AIO / GEO): /llms.txt presence, AI crawler access in robots.txt (GPTBot, ClaudeBot, PerplexityBot, Google-Extended), server-rendered content readability, and entity schema clarity.
+
+## Key Pages
+- [Instant Auditor](https://serpmend.vercel.app/): Run 22 live checks on any public URL in ~5 seconds.
+- [Technical SEO & AIO/GEO Guides](https://serpmend.vercel.app/guides): Step-by-step fix tutorials with copy-ready code and Google Search Central references.
+- [Technical SEO Checklist](https://serpmend.vercel.app/checklist): Plain-English 22-point reference checklist.

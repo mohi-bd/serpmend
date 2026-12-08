@@ -94,7 +94,7 @@ export function UrlAuditForm({
         <>
           <div className="hero__meta label">
             <span>No signup</span>
-            <span>18 real checks</span>
+            <span>22 SEO + AI checks</span>
             <span>~5 seconds</span>
           </div>
           <div className="samples">

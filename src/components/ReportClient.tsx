@@ -56,7 +56,7 @@ function buildMarkdownExport(audit: AuditRecord): string {
 
 export function ReportClient({ audit, unlocked, lockedCount }: ReportClientProps) {
   const [filter, setFilter] = useState<"all" | Severity>("all");
-  const [activeTab, setActiveTab] = useState<"fixes" | "meta" | "headings" | "links" | "images">("fixes");
+  const [activeTab, setActiveTab] = useState<"fixes" | "ai" | "meta" | "headings" | "links" | "images">("fixes");
   const [openCode, setOpenCode] = useState<string | null>(
     unlocked ? (audit.issues[0]?.code ?? null) : null
   );
@@ -172,6 +172,7 @@ export function ReportClient({ audit, unlocked, lockedCount }: ReportClientProps
                 ["Meta & social", audit.categoryScores.meta],
                 ["Content", audit.categoryScores.content],
                 ["Links & security", audit.categoryScores.links],
+                ["AI Search (AIO/GEO)", audit.categoryScores.ai ?? 0],
               ].map(([name, val]) => (
                 <div className="cat" key={String(name)}>
                   <span>{name}</span>
@@ -222,6 +223,15 @@ export function ReportClient({ audit, unlocked, lockedCount }: ReportClientProps
               onClick={() => setActiveTab("fixes")}
             >
               Fix list ({audit.issues.length + (unlocked ? 0 : lockedCount)})
+            </button>
+            <button
+              type="button"
+              className="tab-btn"
+              role="tab"
+              aria-selected={activeTab === "ai"}
+              onClick={() => setActiveTab("ai")}
+            >
+              AI Search (AIO/GEO)
             </button>
             <button
               type="button"
@@ -355,10 +365,17 @@ export function ReportClient({ audit, unlocked, lockedCount }: ReportClientProps
                             </div>
                           )}
 
-                          {issue.references.length > 0 && (
+                          {(issue.guideSlug || issue.references.length > 0) && (
                             <div>
-                              <p className="label">Official reference</p>
+                              <p className="label">Learn more &amp; references</p>
                               <ul className="ref-list" style={{ marginTop: 6 }}>
+                                {issue.guideSlug && (
+                                  <li>
+                                    <Link href={`/guides/${issue.guideSlug}`} style={{ fontWeight: 600 }}>
+                                      SerpMend Step-by-Step Guide
+                                    </Link>
+                                  </li>
+                                )}
                                 {issue.references.map((ref) => (
                                   <li key={ref.url}>
                                     <a href={ref.url} target="_blank" rel="noopener noreferrer">
@@ -436,6 +453,57 @@ export function ReportClient({ audit, unlocked, lockedCount }: ReportClientProps
                 </p>
                 <Link href={`/register?next=${nextParam}`} className="btn btn--primary btn--lg">
                   Create free account
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "ai" && unlocked && (
+            <div className="stack">
+              <div className="card">
+                <div className="sheet-head">
+                  <span className="label">AI Search Readiness (AIO / GEO)</span>
+                  <span className="mono muted" style={{ fontSize: 12 }}>
+                    Score: {audit.categoryScores.ai ?? 0} / 100
+                  </span>
+                </div>
+                <table className="table">
+                  <tbody>
+                    <tr>
+                      <td className="mono">/llms.txt</td>
+                      <td>
+                        <span
+                          className={`stamp ${audit.inspectorData.llmsTxtFound ? "stamp--pass" : "stamp--warning"}`}
+                        >
+                          {audit.inspectorData.llmsTxtFound ? "Found" : "Missing"}
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="mono">SSR Initial HTML Copy</td>
+                      <td>
+                        <b>{audit.inspectorData.wordCount ?? 0} words</b>{" "}
+                        <span className="muted">
+                          ({audit.inspectorData.isCsrSuspected ? "CSR SPA detected" : "Readable without JS"})
+                        </span>
+                      </td>
+                    </tr>
+                    {(audit.inspectorData.aiBots ?? []).map((b) => (
+                      <tr key={b.bot}>
+                        <td className="mono">{b.bot}</td>
+                        <td>
+                          <span className={`stamp ${b.allowed ? "stamp--pass" : "stamp--warning"}`}>
+                            {b.allowed ? "Allowed" : "Blocked"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <Link href="/guides/llms-txt-and-ai-search-readiness" className="btn btn--outline btn--sm">
+                  Read full AIO / GEO optimization guide →
                 </Link>
               </div>
             </div>

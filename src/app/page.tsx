@@ -14,14 +14,14 @@ export default async function HomePage() {
         <section className="hero">
           <div className="container hero__grid">
             <div>
-              <p className="label">Free technical SEO checker</p>
+              <p className="label">Free technical SEO + AIO/GEO checker</p>
               <h1 className="display" style={{ marginTop: 12 }}>
                 Find what&apos;s hurting your rankings. Then <em>mend</em> it.
               </h1>
               <p className="lead" style={{ marginTop: 20 }}>
-                Paste any URL. In about five seconds you get a health score, every technical
-                problem we found, and a plain-English fix — with copy-ready code and links to
-                Google&apos;s own documentation.
+                Paste any URL. In about five seconds you get a health score across 22 real
+                Technical SEO &amp; AI Search (AIO/GEO) checks — with plain-English fixes,
+                copy-ready code, and step-by-step guides.
               </p>
 
               <UrlAuditForm />
@@ -89,8 +89,8 @@ export default async function HomePage() {
                   Check
                 </h3>
                 <p className="muted">
-                  We fetch your page like a search crawler and run 18 real checks on live HTML,
-                  HTTP headers, robots.txt, XML sitemap, and page links.
+                  We fetch your page like Googlebot and AI crawlers do, running 22 real checks on
+                  live HTML, headers, robots.txt, sitemap.xml, llms.txt, and links.
                 </p>
               </div>
               <div>
@@ -121,9 +121,9 @@ export default async function HomePage() {
           <div className="container">
             <div className="section__head">
               <p className="label">What we check</p>
-              <h2 className="h2">18 real checks across four areas.</h2>
+              <h2 className="h2">22 real checks across SEO &amp; AI Search.</h2>
             </div>
-            <div className="check-grid">
+            <div className="check-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
               <div>
                 <p className="label">01 · Crawl &amp; server</p>
                 <ul>
@@ -131,8 +131,7 @@ export default async function HomePage() {
                   <li>HTTP status code</li>
                   <li>Redirect chain hops</li>
                   <li>Response time (TTFB)</li>
-                  <li>robots.txt presence</li>
-                  <li>XML sitemap check</li>
+                  <li>robots.txt &amp; sitemap</li>
                   <li>noindex directives</li>
                 </ul>
               </div>
@@ -152,16 +151,25 @@ export default async function HomePage() {
                 <ul>
                   <li>Single clear H1</li>
                   <li>Heading hierarchy</li>
-                  <li>Image alt text coverage</li>
-                  <li>JSON-LD structured data</li>
+                  <li>Image alt text</li>
+                  <li>JSON-LD schema</li>
                 </ul>
               </div>
               <div>
                 <p className="label">04 · Links &amp; security</p>
                 <ul>
-                  <li>Live broken link check</li>
-                  <li>HSTS &amp; security headers</li>
+                  <li>Live broken links</li>
+                  <li>HSTS &amp; headers</li>
                   <li>CSR SPA detection</li>
+                </ul>
+              </div>
+              <div>
+                <p className="label">05 · AI Search (AIO/GEO)</p>
+                <ul>
+                  <li>/llms.txt discovery</li>
+                  <li>GPTBot &amp; ClaudeBot</li>
+                  <li>PerplexityBot access</li>
+                  <li>SSR AI readability</li>
                 </ul>
               </div>
             </div>
@@ -178,7 +186,8 @@ export default async function HomePage() {
             </a>
           </span>
           <div className="row" style={{ gap: 20 }}>
-            <Link href="/checklist">Technical SEO Checklist</Link>
+            <Link href="/guides">Fix Guides</Link>
+            <Link href="/checklist">Checklist</Link>
             <a href="https://github.com/mohiqudraty" target="_blank" rel="noopener noreferrer">
               GitHub
             </a>

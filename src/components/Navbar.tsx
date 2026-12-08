@@ -45,11 +45,11 @@ export function Navbar({ initialUser }: { initialUser?: UserSession | null }) {
         </Link>
 
         <nav className="nav__links" aria-label="Main navigation">
-          <Link className="btn btn--ghost btn--sm" href="/#how-it-works">
-            How it works
+          <Link className="btn btn--ghost btn--sm" href="/guides">
+            Guides
           </Link>
           <Link className="btn btn--ghost btn--sm" href="/checklist">
-            SEO checklist
+            Checklist
           </Link>
           <button
             type="button"

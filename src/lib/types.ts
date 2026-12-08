@@ -1,6 +1,6 @@
 export type Severity = "critical" | "warning" | "pass" | "info";
 
-export type AuditCategory = "Crawl" | "Meta" | "Content" | "Links";
+export type AuditCategory = "Crawl" | "Meta" | "Content" | "Links" | "AI";
 
 export interface ReferenceLink {
   label: string;
@@ -17,6 +17,7 @@ export interface AuditIssue {
   fixSteps: string[];
   codeSnippet: string;
   references: ReferenceLink[];
+  guideSlug?: string;
 }
 
 export interface CategoryScores {
@@ -24,6 +25,7 @@ export interface CategoryScores {
   meta: number;
   content: number;
   links: number;
+  ai: number;
 }
 
 export interface CheckedLink {
@@ -37,6 +39,11 @@ export interface CheckedLink {
 export interface HeadingNode {
   level: number;
   text: string;
+}
+
+export interface AiBotRule {
+  bot: string;
+  allowed: boolean;
 }
 
 export interface InspectorData {
@@ -53,6 +60,9 @@ export interface InspectorData {
   robotsTxtFound: boolean;
   sitemapFound: boolean;
   sitemapUrl: string;
+  llmsTxtFound: boolean;
+  aiBots: AiBotRule[];
+  wordCount: number;
   jsonLdTypes: string[];
   headings: HeadingNode[];
   missingAltImages: string[];
