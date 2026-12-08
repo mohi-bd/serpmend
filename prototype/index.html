@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SerpMend — Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design/tokens.css" />
+  <link rel="stylesheet" href="../design/components.css" />
+  <style>
+    /* Prototype-only helpers (not part of the design system) */
+    .proto-bar { position: sticky; top: 0; z-index: 50; display: flex; gap: 6px; align-items: center; padding: 8px 16px; background: var(--ink-900); color: #fff; font: 12px var(--font-mono); overflow-x: auto; }
+    .proto-bar button { background: transparent; color: #cfcac0; border: 1px solid #3a3d45; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; white-space: nowrap; }
+    .proto-bar button.on { background: var(--tape-500); border-color: var(--tape-500); color: #fff; }
+    .screen { display: none; }
+    .screen.on { display: block; }
+
+    /* Page-level layout pieces */
+    .nav { height: var(--nav-height); border-bottom: var(--rule); background: var(--color-bg); }
+    .nav .container { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: inline-flex; align-items: baseline; gap: 2px; font: 600 20px/1 var(--font-sans); letter-spacing: -0.02em; color: var(--color-text); text-decoration: none; }
+    .logo b { font-weight: 600; color: var(--color-brand); }
+    .logo .stitch { display: inline-block; width: 18px; height: 3px; margin-left: 6px; background: repeating-linear-gradient(90deg, var(--color-brand) 0 4px, transparent 4px 7px); transform: translateY(-4px); }
+    .nav__links { display: flex; gap: var(--space-1); align-items: center; }
+
+    .hero { padding: var(--space-20) 0 var(--space-16); border-bottom: var(--rule); }
+    .hero__grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: var(--space-12); align-items: start; }
+    .hero .display { font-size: clamp(2.5rem, 5vw, 3.75rem); max-width: 14ch; }
+    .hero .display em { font-style: italic; color: var(--color-brand); }
+    .hero__meta { display: flex; gap: var(--space-5); flex-wrap: wrap; margin-top: var(--space-4); }
+    .hero__meta span::before { content: "— "; color: var(--color-border); }
+    .samples { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: var(--space-5); }
+
+    .section { padding: var(--space-20) 0; border-bottom: var(--rule); }
+    .section__head { display: grid; grid-template-columns: 220px 1fr; gap: var(--space-8); margin-bottom: var(--space-10); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: var(--rule-strong); }
+    .steps > div { padding: var(--space-6) var(--space-6) 0 0; }
+    .steps > div + div { padding-left: var(--space-6); border-left: var(--rule); }
+    .steps .num { font: 400 var(--text-3xl)/1 var(--font-display); color: var(--color-brand); }
+
+    .check-grid { display: grid; grid-template-columns: repeat(4, 1fr); border: var(--rule); border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface); }
+    .check-grid > div { padding: var(--space-6); }
+    .check-grid > div + div { border-left: var(--rule); }
+    .check-grid ul { list-style: none; padding: 0; margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--color-text-2); }
+    .check-grid li { padding: 6px 0; border-top: var(--rule); }
+
+    .footer { padding: var(--space-10) 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+    /* Report */
+    .report-top { border-bottom: var(--rule); background: var(--color-surface); }
+    .report-top .container { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-top: var(--space-5); padding-bottom: var(--space-5); flex-wrap: wrap; }
+    .facts { display: flex; gap: var(--space-6); flex-wrap: wrap; }
+    .fact b { display: block; font: 500 var(--text-base) var(--font-mono); color: var(--color-text); }
+    .report-grid { display: grid; grid-template-columns: 340px 1fr; gap: var(--space-8); padding: var(--space-10) 0 var(--space-20); align-items: start; }
+    .aside-sticky { position: sticky; top: calc(var(--space-6) + 40px); display: grid; gap: var(--space-6); }
+    .cat { display: grid; grid-template-columns: 1fr 40px; gap: var(--space-2) var(--space-3); align-items: center; font-size: var(--text-sm); }
+    .cat .bar { grid-column: 1 / -1; }
+    .serp { font-family: Arial, sans-serif; }
+    .serp__url { font-size: 13px; color: #4d5156; }
+    .serp__title { font-size: 19px; color: #1a0dab; line-height: 1.3; margin: 2px 0; }
+    .serp__desc { font-size: 14px; color: #4d5156; line-height: 1.5; }
+    .gate-card { max-width: 420px; text-align: center; background: var(--color-surface); border: var(--rule-strong); border-radius: var(--radius-lg); padding: var(--space-8); box-shadow: var(--shadow-pop); }
+    .ref-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+    .ref-list a::after { content: " ↗"; }
+    .steps-list { margin: 0; padding-left: 1.2em; color: var(--color-text-2); }
+    .steps-list li + li { margin-top: 6px; }
+
+    /* Modal */
+    .modal-wrap { display: grid; place-items: center; min-height: calc(100vh - 40px); background: rgba(22,24,29,0.45); padding: var(--space-6); }
+    .modal { width: 100%; max-width: 420px; background: var(--color-surface); border-radius: var(--radius-lg); border: var(--rule); box-shadow: var(--shadow-pop); }
+
+    /* Dashboard */
+    .spark { width: 120px; height: 28px; }
+
+    @media (max-width: 900px) {
+      .hero__grid, .report-grid, .section__head { grid-template-columns: 1fr; }
+      .steps, .check-grid { grid-template-columns: 1fr; }
+      .steps > div + div, .check-grid > div + div { border-left: 0; border-top: var(--rule); padding-left: 0; }
+      .issue__head { grid-template-columns: 72px 1fr auto; }
+      .issue__head .cat-tag { display: none; }
+      .issue__body { padding-left: var(--space-6); }
+      .aside-sticky { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Prototype navigation (not part of the product) -->
+<div class="proto-bar" role="tablist" aria-label="Prototype screens">
+  <span style="color:#8e8c86;margin-right:6px">PROTOTYPE →</span>
+  <button data-go="home" class="on">1 · Home</button>
+  <button data-go="report-guest">2 · Report (guest)</button>
+  <button data-go="signin">3 · Unlock (sign in)</button>
+  <button data-go="report-full">4 · Report (unlocked)</button>
+  <button data-go="dashboard">5 · Dashboard</button>
+  <button id="themeToggle" style="margin-left:auto">◐ Dark / Light</button>
+</div>
+
+<!-- ============================ 1. HOME ============================ -->
+<section class="screen on" id="home">
+  <header class="nav">
+    <div class="container">
+      <a class="logo" href="#">serp<b>mend</b><span class="stitch" aria-hidden="true"></span></a>
+      <nav class="nav__links">
+        <a class="btn btn--ghost btn--sm" href="#">How it works</a>
+        <a class="btn btn--ghost btn--sm" href="#">SEO checklist</a>
+        <a class="btn btn--outline btn--sm" href="#" data-go="signin">Sign in</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="container hero__grid">
+      <div>
+        <p class="label">Free technical SEO checker</p>
+        <h1 class="display" style="margin-top:12px">Find what's hurting your rankings. Then <em>mend</em> it.</h1>
+        <p class="lead" style="margin-top:20px">Paste any URL. In about five seconds you get a health score, every problem we found, and a plain-English fix — with copy-ready code and links to Google's own documentation.</p>
+
+        <form class="urlbar" style="margin-top:32px" onsubmit="go('report-guest');return false;">
+          <span class="urlbar__prefix">https://</span>
+          <label class="visually-hidden" for="url">Website URL</label>
+          <input id="url" placeholder="yourwebsite.com" autocomplete="off" />
+          <button class="btn btn--primary btn--lg" type="submit">Check my site</button>
+        </form>
+        <div class="hero__meta label"><span>No signup</span><span>18 checks</span><span>~5 seconds</span></div>
+        <div class="samples"><span class="muted" style="font-size:14px">Try:</span>
+          <button class="chip" data-go="report-guest">pristren.com</button>
+          <button class="chip" data-go="report-guest">vercel.com</button>
+          <button class="chip" data-go="report-guest">example.com</button>
+        </div>
+      </div>
+
+      <!-- The product is the graphic: a real, miniature inspection sheet -->
+      <div class="card" aria-label="Example report">
+        <div class="sheet-head"><span class="label">Inspection sheet</span><span class="mono muted" style="font-size:12px">pristren.com · 0.41s</span></div>
+        <div class="card__body">
+          <div class="row" style="align-items:flex-end;justify-content:space-between">
+            <div class="score">94<small> / 100</small></div>
+            <span class="stamp stamp--pass">Healthy</span>
+          </div>
+          <div class="ruler" style="margin-top:16px"><div class="ruler__fill" style="width:94%"></div></div>
+        </div>
+        <div class="issue"><div class="issue__head" style="cursor:default"><span class="stamp stamp--warning">Warn</span><span class="issue__title">Meta description is 172 characters</span><span></span><span></span></div></div>
+        <div class="issue"><div class="issue__head" style="cursor:default"><span class="stamp stamp--warning">Warn</span><span class="issue__title">2 images missing alt text</span><span></span><span></span></div></div>
+        <div class="issue"><div class="issue__head" style="cursor:default"><span class="stamp stamp--pass">Pass</span><span class="issue__title">Canonical tag points to itself</span><span></span><span></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="container">
+      <div class="section__head"><p class="label">How it works</p><h2 class="h2">Three steps. No jargon.</h2></div>
+      <div class="steps">
+        <div><div class="num">01</div><h3 class="h3" style="margin-top:12px">Check</h3><p class="muted">We fetch your page like Googlebot does and run 18 technical checks on the real HTML, headers, robots.txt and sitemap.</p></div>
+        <div><div class="num">02</div><h3 class="h3" style="margin-top:12px">Understand</h3><p class="muted">Each issue is ranked Critical, Warning or Passed — with one sentence on why it matters for search.</p></div>
+        <div><div class="num">03</div><h3 class="h3" style="margin-top:12px">Mend</h3><p class="muted">Follow the step-by-step fix, copy the code, and read the official Google reference. Re-check to see your score move.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="container">
+      <div class="section__head"><p class="label">What we check</p><h2 class="h2">18 checks across four areas.</h2></div>
+      <div class="check-grid">
+        <div><p class="label">01 · Crawl &amp; server</p><ul><li>HTTPS &amp; redirects</li><li>HTTP status code</li><li>Response time (TTFB)</li><li>robots.txt</li><li>XML sitemap</li><li>noindex directives</li></ul></div>
+        <div><p class="label">02 · Meta &amp; social</p><ul><li>Title length</li><li>Meta description</li><li>Canonical tag</li><li>Mobile viewport</li><li>Open Graph tags</li><li>html lang</li></ul></div>
+        <div><p class="label">03 · Content</p><ul><li>Single H1</li><li>Heading order</li><li>Image alt text</li><li>Structured data</li></ul></div>
+        <div><p class="label">04 · Links &amp; security</p><ul><li>Broken links</li><li>Security headers</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer"><div class="container row" style="justify-content:space-between"><span>serpmend — built by Mohammad Mohiuddin</span><span class="mono">Open source on GitHub</span></div></footer>
+</section>
+
+<!-- ======================== 2/4. REPORT ======================== -->
+<template id="reportTpl">
+  <header class="nav">
+    <div class="container">
+      <a class="logo" href="#" data-go="home">serp<b>mend</b><span class="stitch" aria-hidden="true"></span></a>
+      <nav class="nav__links">
+        <button class="btn btn--ghost btn--sm" data-go="home">New check</button>
+        <span class="slot-nav"></span>
+      </nav>
+    </div>
+  </header>
+
+  <div class="report-top">
+    <div class="container">
+      <div>
+        <p class="label">Report</p>
+        <div style="font:500 var(--text-xl) var(--font-sans);margin-top:4px">https://pristren.com/</div>
+      </div>
+      <div class="facts">
+        <div class="fact"><span class="label">Status</span><b>200 OK</b></div>
+        <div class="fact"><span class="label">TTFB</span><b>412 ms</b></div>
+        <div class="fact"><span class="label">HTTPS</span><b>Yes</b></div>
+        <div class="fact"><span class="label">Checked</span><b>2 min ago</b></div>
+      </div>
+      <div class="row slot-actions"></div>
+    </div>
+  </div>
+
+  <div class="container report-grid">
+    <aside class="aside-sticky">
+      <div class="card"><div class="card__body">
+        <p class="label">Health score</p>
+        <div class="row" style="align-items:flex-end;justify-content:space-between;margin-top:8px">
+          <div class="score">72<small> / 100</small></div>
+          <span class="stamp stamp--warning">Needs work</span>
+        </div>
+        <div class="ruler" style="margin-top:16px"><div class="ruler__fill" style="width:72%"></div></div>
+        <div class="row" style="margin-top:20px;gap:20px;font-size:14px">
+          <span><b style="color:var(--color-critical)">3</b> critical</span>
+          <span><b style="color:var(--color-warning)">5</b> warnings</span>
+          <span><b style="color:var(--color-pass)">10</b> passed</span>
+        </div>
+      </div>
+      <hr class="rule" />
+      <div class="card__body" style="display:grid;gap:16px">
+        <div class="cat"><span>Crawl &amp; server</span><span class="mono">80</span><div class="bar"><span style="width:80%"></span></div></div>
+        <div class="cat"><span>Meta &amp; social</span><span class="mono">65</span><div class="bar"><span style="width:65%"></span></div></div>
+        <div class="cat"><span>Content</span><span class="mono">70</span><div class="bar"><span style="width:70%"></span></div></div>
+        <div class="cat"><span>Links &amp; security</span><span class="mono">75</span><div class="bar"><span style="width:75%"></span></div></div>
+      </div></div>
+
+      <div class="card"><div class="card__body">
+        <p class="label">Google preview</p>
+        <div class="serp" style="margin-top:12px">
+          <div class="serp__url">pristren.com</div>
+          <div class="serp__title">Pristren — Tested AI coding playbooks, reusable skills and…</div>
+          <div class="serp__desc">Built first. Published second. Tested AI coding playbooks, reusable skills, and honest tool teardowns for teams shipping with agents. Learn how to…</div>
+        </div>
+        <p class="muted" style="font-size:13px;margin:12px 0 0">Title is cut off at ~60 characters.</p>
+      </div></div>
+    </aside>
+
+    <main>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:16px">
+        <h2 class="h3">Fix list <span class="muted" style="font-weight:400">— sorted by impact</span></h2>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="chip" aria-pressed="true">All <span class="chip__count">18</span></button>
+          <button class="chip">Critical <span class="chip__count">3</span></button>
+          <button class="chip">Warnings <span class="chip__count">5</span></button>
+          <button class="chip">Passed <span class="chip__count">10</span></button>
+        </div>
+      </div>
+
+      <div class="card slot-issues"></div>
+    </main>
+  </div>
+</template>
+
+<section class="screen" id="report-guest"></section>
+<section class="screen" id="report-full"></section>
+
+<!-- ======================== 3. SIGN IN ======================== -->
+<section class="screen" id="signin">
+  <div class="modal-wrap">
+    <div class="modal" role="dialog" aria-labelledby="signinTitle">
+      <div class="card__body" style="padding:32px">
+        <p class="label">Free account</p>
+        <h2 id="signinTitle" class="h2" style="font-size:var(--text-2xl);margin-top:8px">Unlock the full fix list</h2>
+        <p class="muted" style="margin:8px 0 24px">See every issue, the step-by-step fix, copy-ready code and Google references. Save sites and track your score over time.</p>
+        <form class="stack" onsubmit="go('report-full');return false;">
+          <div class="field"><label class="label" for="em">Email</label><input class="input" id="em" type="email" placeholder="you@company.com" required /></div>
+          <div class="field"><label class="label" for="pw">Password</label><input class="input" id="pw" type="password" placeholder="At least 8 characters" required /></div>
+          <button class="btn btn--primary btn--lg" style="width:100%" type="submit">Create free account</button>
+        </form>
+        <p class="muted" style="font-size:13px;margin:16px 0 0;text-align:center">Already have one? <a href="#" data-go="report-full">Sign in</a> · No credit card, ever.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================== 5. DASHBOARD ======================== -->
+<section class="screen" id="dashboard">
+  <header class="nav">
+    <div class="container">
+      <a class="logo" href="#" data-go="home">serp<b>mend</b><span class="stitch" aria-hidden="true"></span></a>
+      <nav class="nav__links"><button class="btn btn--ghost btn--sm">qudraty.mohi@gmail.com</button><button class="btn btn--outline btn--sm">Sign out</button></nav>
+    </div>
+  </header>
+  <div class="container" style="padding:48px 24px 96px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:16px">
+      <div><p class="label">Dashboard</p><h1 class="h2" style="margin-top:6px">Your sites</h1></div>
+      <form class="urlbar" style="width:420px" onsubmit="go('report-full');return false;"><input placeholder="Add a site…" style="padding-left:12px" /><button class="btn btn--ink">Check</button></form>
+    </div>
+    <div class="card" style="margin-top:32px;overflow-x:auto">
+      <table class="table">
+        <thead><tr><th>Site</th><th>Score</th><th>Trend (last 6)</th><th>Open issues</th><th>Last check</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>pristren.com</b></td><td><span class="mono" style="font-size:18px">99</span></td>
+            <td><svg class="spark" viewBox="0 0 120 28"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="0,26 24,10 48,6 72,4 96,3 120,2"/></svg></td>
+            <td><span class="stamp stamp--pass">1 warn</span></td><td class="muted">Today</td><td><button class="btn btn--outline btn--sm" data-go="report-full">Open</button></td></tr>
+          <tr><td><b>mmn-tech.com</b></td><td><span class="mono" style="font-size:18px">58</span></td>
+            <td><svg class="spark" viewBox="0 0 120 28"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="0,22 24,20 48,21 72,16 96,14 120,13"/></svg></td>
+            <td><span class="stamp stamp--critical">4 crit</span></td><td class="muted">3 days ago</td><td><button class="btn btn--outline btn--sm" data-go="report-full">Open</button></td></tr>
+          <tr><td><b>event-hive-sage.vercel.app</b></td><td><span class="mono" style="font-size:18px">81</span></td>
+            <td><svg class="spark" viewBox="0 0 120 28"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="0,14 40,12 80,8 120,7"/></svg></td>
+            <td><span class="stamp stamp--warning">3 warn</span></td><td class="muted">Last week</td><td><button class="btn btn--outline btn--sm" data-go="report-full">Open</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  // ---- Mock issue data (same shape the real API will return) ----
+  const issues = [
+    { sev: "critical", title: "Sitemap lists 14 URLs that redirect", cat: "Crawl",
+      why: "Google treats sitemap URLs as the pages you want indexed. Redirecting URLs waste crawl budget and send mixed signals.",
+      steps: ["Open /sitemap.xml and find URLs that return 301/302.", "Replace each with its final destination URL.", "Regenerate the sitemap automatically from your published pages, then resubmit in Search Console."],
+      code: "// app/sitemap.ts (Next.js)\nexport default async function sitemap() {\n  const posts = await getPublishedPosts(); // only 200-status, canonical URLs\n  return posts.map(p => ({ url: `https://site.com/blog/${p.slug}`, lastModified: p.updatedAt }));\n}",
+      refs: [["Google Search Central — Build and submit a sitemap", "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap"]] },
+    { sev: "critical", title: "3 internal links return 404", cat: "Links",
+      why: "Broken links stop crawlers and users at a dead end and leak link equity.",
+      steps: ["Review the broken URLs listed below.", "Update each link to the correct live page, or add a 301 redirect."],
+      code: "/old-guide  →  301  →  /guides/technical-seo",
+      refs: [["Google Search Central — Redirects and Google Search", "https://developers.google.com/search/docs/crawling-indexing/301-redirects"]] },
+    { sev: "critical", title: "Page has two <h1> tags", cat: "Content",
+      why: "One clear H1 tells search engines and screen readers what the page is about.",
+      steps: ["Keep one H1 for the page's main topic.", "Change the second to an H2."],
+      code: "<h1>Technical SEO Guide</h1>\n<h2>Why crawl budget matters</h2>",
+      refs: [["MDN — Heading elements", "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/Heading_Elements"]] },
+    { sev: "warning", title: "Title tag is 68 characters (cut off in results)", cat: "Meta",
+      why: "Google usually shows ~50–60 characters. A cut-off title loses clicks.",
+      steps: ["Put the main keyword first.", "Keep the title between 30 and 60 characters."],
+      code: "export const metadata = {\n  title: 'Pristren — Tested AI Coding Playbooks',\n};",
+      refs: [["Google Search Central — Influencing title links", "https://developers.google.com/search/docs/appearance/title-link"]] },
+    { sev: "warning", title: "Meta description is 172 characters", cat: "Meta", why: "", steps: [], code: "", refs: [] },
+    { sev: "warning", title: "2 images missing alt text", cat: "Content", why: "", steps: [], code: "", refs: [] },
+    { sev: "warning", title: "No Open Graph image", cat: "Meta", why: "", steps: [], code: "", refs: [] },
+    { sev: "pass", title: "Canonical tag points to itself", cat: "Meta", why: "", steps: [], code: "", refs: [] },
+  ];
+  const label = { critical: "Critical", warning: "Warn", pass: "Pass" };
+
+  function issueRow(i, open, idx) {
+    const body = open && i.why ? `
+      <div class="issue__body">
+        <div><p class="label">Why it matters</p><p style="margin:6px 0 0">${i.why}</p></div>
+        <div><p class="label">How to fix</p><ol class="steps-list" style="margin-top:6px">${i.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>
+        <div class="code"><button class="btn btn--sm code__copy" style="background:#2a2c32;color:#e9e6dd">Copy</button><pre style="margin:0;white-space:pre-wrap">${i.code.replace(/</g,"&lt;")}</pre></div>
+        <div><p class="label">Official reference</p><ul class="ref-list" style="margin-top:6px">${i.refs.map(r => `<li><a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a></li>`).join("")}</ul></div>
+      </div>` : "";
+    return `<div class="issue"${idx===0?' style="border-top:0"':''}>
+      <button class="issue__head" aria-expanded="${open}">
+        <span class="stamp stamp--${i.sev}">${label[i.sev]}</span>
+        <span class="issue__title">${i.title.replace(/</g,"&lt;")}</span>
+        <span class="label cat-tag">${i.cat}</span>
+        <span aria-hidden="true">${open ? "−" : "+"}</span>
+      </button>${body}</div>`;
+  }
+
+  function buildReport(id, unlocked) {
+    const el = document.getElementById(id);
+    el.appendChild(document.getElementById("reportTpl").content.cloneNode(true));
+    el.querySelector(".slot-nav").innerHTML = unlocked
+      ? `<button class="btn btn--ghost btn--sm" data-go="dashboard">Dashboard</button>`
+      : `<button class="btn btn--outline btn--sm" data-go="signin">Sign in</button>`;
+    el.querySelector(".slot-actions").innerHTML = unlocked
+      ? `<button class="btn btn--outline btn--sm">Copy share link</button><button class="btn btn--ink btn--sm">Export checklist</button>`
+      : `<button class="btn btn--outline btn--sm">Copy share link</button>`;
+    const list = el.querySelector(".slot-issues");
+    if (unlocked) {
+      list.innerHTML = issues.map((i, n) => issueRow(i, n === 0, n)).join("");
+    } else {
+      const free = issues.slice(0, 4).map((i, n) => issueRow(i, false, n)).join("");
+      const locked = issues.slice(4).map((i, n) => issueRow(i, false, n + 4)).join("");
+      list.innerHTML = free + `<div class="locked"><div class="locked__content">${locked}</div>
+        <div class="locked__gate"><div class="gate-card">
+          <p class="label">14 more fixes inside</p>
+          <h3 class="h2" style="font-size:var(--text-2xl);margin-top:8px">See how to fix every issue</h3>
+          <p class="muted" style="margin:8px 0 20px">Step-by-step guides, copy-ready code and Google references. Free account — email only.</p>
+          <button class="btn btn--primary btn--lg" style="width:100%" data-go="signin">Unlock full report — free</button>
+        </div></div></div>`;
+    }
+  }
+  buildReport("report-guest", false);
+  buildReport("report-full", true);
+
+  // ---- Screen switching ----
+  function go(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    document.querySelectorAll(".proto-bar [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === id));
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-go]");
+    if (t) { e.preventDefault(); go(t.dataset.go); }
+  });
+  document.getElementById("themeToggle").onclick = () => {
+    const r = document.documentElement;
+    r.dataset.theme = r.dataset.theme === "dark" ? "" : "dark";
+  };
+  const start = new URLSearchParams(location.search).get("screen");
+  if (start) go(start);
+  if (new URLSearchParams(location.search).get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+</script>
+</body>
+</html>

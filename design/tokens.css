@@ -1,0 +1,146 @@
+/* =====================================================================
+   SerpMend — Brand Design Tokens (single source of truth)
+   ---------------------------------------------------------------------
+   Change a value here and it updates everywhere (prototype + Next.js app).
+   Concept: "Inspection sheet" — warm paper, ink-black type, one signal
+   colour (repair-tape orange). No gradients, no glows, no glassmorphism.
+   ===================================================================== */
+
+:root {
+  /* ---------- 1. Raw palette (do not use directly in components) ---------- */
+  --paper-50:  #FBFAF7;
+  --paper-100: #F5F3EE;   /* page background */
+  --paper-200: #ECE9E1;   /* subtle fills, zebra rows */
+  --paper-300: #DDD8CC;   /* borders / rules */
+  --paper-400: #C4BDAE;
+
+  --ink-900: #16181D;     /* primary text */
+  --ink-700: #3A3D45;     /* secondary text */
+  --ink-500: #6B6E76;     /* muted text, labels */
+  --ink-300: #A3A5AB;
+
+  --tape-600: #E04E14;    /* signal / brand orange (hover) */
+  --tape-500: #F25C1F;    /* signal / brand orange */
+  --tape-100: #FDE6DA;
+
+  --red-600:   #B42318;   /* critical */
+  --red-100:   #FBE4E1;
+  --amber-600: #9A6200;   /* warning */
+  --amber-100: #FBEFD5;
+  --green-600: #1D6B45;   /* passed */
+  --green-100: #DDEFE4;
+  --blue-600:  #1F4FA8;   /* info / links */
+  --blue-100:  #E1E9F8;
+
+  /* ---------- 2. Semantic tokens (use these in components) ---------- */
+  --color-bg:            var(--paper-100);
+  --color-surface:       var(--paper-50);
+  --color-surface-sunk:  var(--paper-200);
+  --color-border:        var(--paper-300);
+  --color-border-strong: var(--ink-900);
+
+  --color-text:          var(--ink-900);
+  --color-text-2:        var(--ink-700);
+  --color-text-muted:    var(--ink-500);
+  --color-text-inverse:  var(--paper-50);
+
+  --color-brand:         var(--tape-500);
+  --color-brand-hover:   var(--tape-600);
+  --color-brand-soft:    var(--tape-100);
+  --color-link:          var(--blue-600);
+
+  --color-critical:      var(--red-600);
+  --color-critical-soft: var(--red-100);
+  --color-warning:       var(--amber-600);
+  --color-warning-soft:  var(--amber-100);
+  --color-pass:          var(--green-600);
+  --color-pass-soft:     var(--green-100);
+  --color-info:          var(--blue-600);
+  --color-info-soft:     var(--blue-100);
+
+  --color-focus:         var(--tape-500);
+
+  /* ---------- 3. Typography ---------- */
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;   /* big headings + score */
+  --font-sans:    "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* UI + body */
+  --font-mono:    "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace; /* data, labels, code */
+
+  --text-xs:   0.75rem;   /* 12 */
+  --text-sm:   0.875rem;  /* 14 */
+  --text-base: 1rem;      /* 16 */
+  --text-lg:   1.125rem;  /* 18 */
+  --text-xl:   1.375rem;  /* 22 */
+  --text-2xl:  1.75rem;   /* 28 */
+  --text-3xl:  2.5rem;    /* 40 */
+  --text-4xl:  3.5rem;    /* 56 */
+  --text-score: 5.5rem;   /* 88 — the score number */
+
+  --leading-tight: 1.1;
+  --leading-snug:  1.3;
+  --leading-body:  1.6;
+
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-semi:    600;
+  --weight-bold:    700;
+
+  --tracking-label: 0.08em;  /* mono uppercase labels */
+
+  /* ---------- 4. Spacing (4px grid) ---------- */
+  --space-1: 4px;  --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 20px; --space-6: 24px;  --space-8: 32px;  --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-20: 80px; --space-24: 96px;
+
+  /* ---------- 5. Shape ---------- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  --border-width: 1px;
+  --rule: var(--border-width) solid var(--color-border);
+  --rule-strong: var(--border-width) solid var(--color-border-strong);
+
+  /* Flat by design: only one "pressed paper" shadow */
+  --shadow-card: 0 1px 0 var(--paper-300);
+  --shadow-pop:  0 8px 24px rgba(22, 24, 29, 0.08);
+
+  /* ---------- 6. Layout ---------- */
+  --container: 1160px;
+  --container-narrow: 760px;
+  --nav-height: 64px;
+
+  /* ---------- 7. Motion ---------- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+}
+
+/* ---------- Dark theme (same tokens, different values) ---------- */
+[data-theme="dark"] {
+  --color-bg:            #121316;
+  --color-surface:       #1A1B1F;
+  --color-surface-sunk:  #222328;
+  --color-border:        #2E3036;
+  --color-border-strong: #ECE9E1;
+
+  --color-text:          #F2F0EA;
+  --color-text-2:        #C9C7C0;
+  --color-text-muted:    #8E8C86;
+  --color-text-inverse:  #16181D;
+
+  --color-brand-soft:    #3A2216;
+  --color-link:          #8FB0F0;
+
+  --color-critical:      #F0796E;  --color-critical-soft: #3A1E1B;
+  --color-warning:       #E2B04A;  --color-warning-soft:  #352A14;
+  --color-pass:          #5FC48E;  --color-pass-soft:     #17301F;
+  --color-info:          #8FB0F0;  --color-info-soft:     #1C2740;
+
+  --shadow-card: 0 1px 0 #000;
+  --shadow-pop:  0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration: 0ms; }
+}
